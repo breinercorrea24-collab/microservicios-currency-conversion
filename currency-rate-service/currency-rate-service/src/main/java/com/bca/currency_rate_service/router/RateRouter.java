@@ -13,12 +13,6 @@ import org.springframework.web.reactive.function.server.ServerResponse;
 
 import com.bca.currency_rate_service.handler.RateHandler;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-
 @Configuration
 public class RateRouter {
 
@@ -29,18 +23,7 @@ public class RateRouter {
                     produces = "application/json",
                     method = RequestMethod.GET,
                     beanClass = RateHandler.class,
-                    beanMethod = "getRate",
-                    operation = @Operation(
-                            summary = "Obtener tasa de cambio",
-                            parameters = {
-                                    @Parameter(name = "from", in = ParameterIn.QUERY, description = "Moneda origen", required = true, schema = @Schema(type = "string")),
-                                    @Parameter(name = "to", in = ParameterIn.QUERY, description = "Moneda destino", required = true, schema = @Schema(type = "string")),
-                                    @Parameter(name = "amount", in = ParameterIn.QUERY, description = "Monto a convertir", required = true, schema = @Schema(type = "number", format = "double"))
-                            },
-                            responses = {
-                                    @ApiResponse(responseCode = "200", description = "OK")
-                            }
-                    )
+                    beanMethod = "getRate"
             )
     })
     public RouterFunction<ServerResponse> rateRoutes(RateHandler handler) {

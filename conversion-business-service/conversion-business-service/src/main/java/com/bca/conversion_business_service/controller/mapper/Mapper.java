@@ -4,7 +4,9 @@ import java.time.LocalDate;
 
 import com.bca.conversion_business_service.api.dto.ExchangeRateDTO;
 import com.bca.conversion_business_service.dto.ClienteDTO;
+import com.bca.conversion_business_service.dto.CotizacionDTO;
 import com.bca.conversion_business_service.dto.SimulacionDTO;
+import com.bca.conversion_business_service.dto.cotizacion.CotizacionRequestDTO;
 
 public class Mapper {
 
@@ -42,5 +44,16 @@ public class Mapper {
 	
 	public static Double getRate(Double rate, Double tasaPreferencial) {
 		return rate - tasaPreferencial;
+	}
+
+	public static CotizacionDTO toCotizacionDTO(CotizacionRequestDTO request) {
+		CotizacionDTO cotizacionDTO = new CotizacionDTO();
+		cotizacionDTO.setIdSimulacion(request.getPreferenceRate().getIdSimulacion());
+		cotizacionDTO.setAmount(request.getPreferenceRate().getAmount());
+		cotizacionDTO.setCurrency(request.getPreferenceRate().getCurrency());
+		cotizacionDTO.setTargetCurrency(request.getOperation().getExchangeRate().getTargetCurrency());
+		cotizacionDTO.setStatus(request.getStatus());
+		cotizacionDTO.setDate(LocalDate.now());
+		return cotizacionDTO;
 	}
 }

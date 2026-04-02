@@ -16,7 +16,6 @@ import com.bca.conversion_business_service.service.SimulacionService;
 
 import reactor.core.publisher.Mono;
 
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -46,38 +45,31 @@ public class ConversationRateController {
 
 	@Operation(summary = "Simular conversión", description = "Simula una conversión de divisas para un cliente y retorna la simulación guardada")
 	@ApiResponses(value = {
-		@ApiResponse(responseCode = "200", description = "Simulación exitosa", content = @Content(schema = @Schema(implementation = Map.class))),
-		@ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content),
-		@ApiResponse(responseCode = "503", description = "Servicio externo no disponible", content = @Content)
-	})
-	    @PostMapping("/exchange-rate")
-	    public Mono<ResponseEntity<Map<String, Object>>> simular(
-		    @io.swagger.v3.oas.annotations.parameters.RequestBody(
-			    description = "Datos de simulación",
-			    required = true,
-			    content = @Content(
-				    mediaType = "application/json",
-				    schema = @Schema(implementation = SimulacionRequestDTO.class),
-				    examples = @io.swagger.v3.oas.annotations.media.ExampleObject(value = "{\n  \"datosCliente\": {\n    \"dni\": \"12345678\",\n    \"tipoCliente\": \"Juridica\",\n    \"nombre\": \"John\",\n    \"apellidos\": \"Doe\"\n  },\n  \"exchangeRate\": {\n    \"amount\": 7,\n    \"currency\": \"PEN\",\n    \"targetCurrency\": \"USD\"\n  }\n}")
-			    )
-		    )
-		    @RequestBody SimulacionRequestDTO request) {
+			@ApiResponse(responseCode = "200", description = "Simulación exitosa", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
 
-		Predicate<SimulacionRequestDTO> validRequest = r ->
-			r != null && r.getDatosCliente() != null && r.getExchangeRate() != null
-			&& r.getExchangeRate().getAmount() != null;
+			@ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content(mediaType = "application/json")),
+
+			@ApiResponse(responseCode = "503", description = "Servicio externo no disponible", content = @Content(mediaType = "application/json"))
+	})
+	@PostMapping("/exchange-rate")
+	public Mono<ResponseEntity<Map<String, Object>>> simular(
+			@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Datos de simulación", required = true, content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimulacionRequestDTO.class))) @RequestBody SimulacionRequestDTO request) {
+
+		Predicate<SimulacionRequestDTO> validRequest = r -> r != null && r.getDatosCliente() != null
+				&& r.getExchangeRate() != null
+				&& r.getExchangeRate().getAmount() != null;
 
 		if (!validRequest.test(request)) {
 			return Mono.just(ResponseEntity.badRequest()
-				.body(Map.of("error", "request.exchangeRate.amount is required")));
+					.body(Map.of("error", "request.exchangeRate.amount is required")));
 		}
 
 		return clienteService.crearOActualizarCliente(request.getDatosCliente()).flatMap(clienteDTO -> {
 
 			String to = request.getExchangeRate().getCurrency();
 			String from = request.getExchangeRate().getTargetCurrency();
-            Double amount = request.getExchangeRate().getAmount().doubleValue();
-			
+			Double amount = request.getExchangeRate().getAmount().doubleValue();
+
 			return currencyRateClient.getRate(to, from, amount)
 
 					.flatMap(exchangeRateResponseDTO -> {
@@ -94,7 +86,7 @@ public class ConversationRateController {
 									.body(errorResponse));
 						}
 
-						 // 🟢 2. Si todo OK → procesar simulación
+						// 🟢 2. Si todo OK → procesar simulación
 						SimulacionDTO simulacionDTO = Mapper.simulate(clienteDTO, exchangeRateResponseDTO);
 
 						return simulacionService.saveSimulacion(simulacionDTO).map(savedSimulacion -> {
@@ -106,39 +98,28 @@ public class ConversationRateController {
 					});
 		});
 	}
-	
+
 	@Operation(summary = "Crear cotización", description = "Guarda una cotización basada en la preferencia de tipo de cambio y operación")
 	@ApiResponses(value = {
-		@ApiResponse(responseCode = "200", description = "Cotización creada", content = @Content(schema = @Schema(implementation = Map.class))),
-		@ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content)
+			@ApiResponse(responseCode = "200", description = "Cotización creada exitosamente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
+
+			@ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content(mediaType = "application/json")),
+
+			@ApiResponse(responseCode = "503", description = "Servicio externo no disponible", content = @Content(mediaType = "application/json"))
 	})
-	    @PostMapping("/booking-rate")
-	    public Mono<ResponseEntity<Map<String, Object>>> cotizar(
-		    @io.swagger.v3.oas.annotations.parameters.RequestBody(
-			    description = "Datos para cotización",
-			    required = true,
-			    content = @Content(
-				    mediaType = "application/json",
-				    schema = @Schema(implementation = CotizacionRequestDTO.class),
-				    examples = @io.swagger.v3.oas.annotations.media.ExampleObject(value = "{\n  \"status\": \"BOOKED\",\n  \"preferenceRate\": {\n    \"idSimulacion\": \"40\",\n    \"amount\": \"7\",\n    \"currency\": \"PEN\"\n  },\n  \"operation\": {\n    \"exchangeRate\": {\n      \"baseCurrency\": \"PEN\",\n      \"targetCurrency\": \"USD\"\n    }\n  }\n}")
-			    )
-		    )
-		    @RequestBody CotizacionRequestDTO request) {
-		CotizacionDTO cotizacionDTO = new CotizacionDTO();
-		cotizacionDTO.setIdSimulacion(request.getPreferenceRate().getIdSimulacion());
-		cotizacionDTO.setAmount(request.getPreferenceRate().getAmount());
-		cotizacionDTO.setCurrency(request.getPreferenceRate().getCurrency());
-		cotizacionDTO.setTargetCurrency(request.getOperation().getExchangeRate().getTargetCurrency());
-		cotizacionDTO.setStatus(request.getStatus());
-		cotizacionDTO.setDate(LocalDate.now());
-		
-	    return cotizacionService.saveCotizacion(cotizacionDTO).map(savedCotizacion -> {
-	        Map<String, Object> response = new HashMap<>();
-	        response.put("status", savedCotizacion.getStatus());     
-	        response.put("idCotizacion", savedCotizacion.getIdCotizacion());     
-	        response.put("currency", savedCotizacion.getCurrency());
-	        response.put("targetCurrency", savedCotizacion.getTargetCurrency());
-	        return ResponseEntity.ok(response);
-	    });
+	@PostMapping("/booking-rate")
+	public Mono<ResponseEntity<Map<String, Object>>> cotizar(
+			@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Datos para cotización", required = true, content = @Content(mediaType = "application/json", schema = @Schema(implementation = CotizacionRequestDTO.class))) @RequestBody CotizacionRequestDTO request) {
+
+		CotizacionDTO cotizacionDTO = Mapper.toCotizacionDTO(request);
+
+		return cotizacionService.saveCotizacion(cotizacionDTO).map(savedCotizacion -> {
+			Map<String, Object> response = new HashMap<>();
+			response.put("status", savedCotizacion.getStatus());
+			response.put("idCotizacion", savedCotizacion.getIdCotizacion());
+			response.put("currency", savedCotizacion.getCurrency());
+			response.put("targetCurrency", savedCotizacion.getTargetCurrency());
+			return ResponseEntity.ok(response);
+		});
 	}
 }

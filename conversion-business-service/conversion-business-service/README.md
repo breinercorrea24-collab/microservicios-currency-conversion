@@ -203,6 +203,8 @@ El servicio estará disponible en:
 
 **http://localhost:8080/v3/api-docs**
 
+**http://localhost:8080/v3/api-docs.yaml**
+
 ------------------------------------------------------------------------
 
 # ▶️ Test

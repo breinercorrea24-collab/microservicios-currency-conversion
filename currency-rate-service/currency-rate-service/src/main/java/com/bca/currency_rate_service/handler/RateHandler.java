@@ -1,5 +1,7 @@
 package com.bca.currency_rate_service.handler;
 
+import java.util.Map;
+
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
@@ -9,7 +11,10 @@ import com.bca.currency_rate_service.service.RateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import reactor.core.publisher.Mono;
 
@@ -31,6 +36,13 @@ public class RateHandler {
             @Parameter(name = "amount", in = ParameterIn.QUERY, description = "Monto a convertir", required = true, schema = @Schema(type = "number", format = "double"))
         }
     )
+    @ApiResponses(value = {
+		@ApiResponse(responseCode = "200", description = "Tasa de cambio obtenida exitosamente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
+
+			@ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content(mediaType = "application/json")),
+
+			@ApiResponse(responseCode = "503", description = "Servicio externo no disponible", content = @Content(mediaType = "application/json"))
+	})
     public Mono<ServerResponse> getRate(ServerRequest request) {
         String from = request.queryParam("from").orElse("USD");
         String to   = request.queryParam("to").orElse("EUR");

@@ -14,7 +14,7 @@ public class ExternalApiConfig {
     @Bean
     public WebClient webClient() {
         return WebClient.builder()
-                .baseUrl(BASE_URL)
+                .baseUrl(BASE_URL_PUBLIC)
                 .defaultHeader("apiKey", API_KEY)  // Configura el encabezado con la API Key
                 .build();
     }
